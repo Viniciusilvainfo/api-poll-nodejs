@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  polls     Poll[]
+  votes     Vote[]
+  createdAt DateTime @default(now())
+
+  @@map("users")
+}
+
+model Poll {
+  id            String      @id @default(uuid())
+  title         String
+  description   String?
+  visibility    String      @default("PUBLIC") // PUBLIC, PRIVATE
+  status        String      @default("OPEN")   // OPEN, CLOSED
+  startAt       DateTime    @default(now())
+  endAt         DateTime?
+  expectedVotes Int?
+  categories    Category[]
+  createdById   String
+  createdBy     User        @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  options       Option[]
+  votes         Vote[]
+  createdAt     DateTime    @default(now())
+
+  @@map("polls")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([pollId, name])
+
+  @@map("categories")
+}
+
+model Option {
+  id        String   @id @default(uuid())
+  text      String
+  votes     Int      @default(0)
+  order     Int
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  voteRefs  Vote[]
+  createdAt DateTime @default(now())
+
+  @@map("options")
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  optionId  String
+  option    Option   @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votedAt   DateTime @default(now())
+
+  @@unique([userId, pollId])
+
+  @@map("votes")
+}
